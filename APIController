@@ -1,0 +1,111 @@
+using HispaCore.API;
+using HispaCore.BD;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using System;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.Configuration;
+
+namespace PortalMediaMarktAPI.Controllers
+{
+
+    [ApiController]
+    [Route("[controller]")]
+    public class APIController : ControllerBase
+    {
+        private IConfiguration Configuration;
+        private readonly ILogger<APIController> _logger;
+
+        public APIController(ILogger<APIController> logger, IConfiguration _configuration)
+        {
+            _logger = logger;
+            Configuration = _configuration;
+        }
+
+        /// <summary>
+        /// Get the Authorization Token
+        /// </summary>
+        /// <remarks>
+        /// Return the token needed to call the rest of the APIs
+        /// The token returned is valid for the following 5 minutes
+        /// </remarks>
+        /// <response code="200">OK
+        /// 
+        ///  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+        ///
+        /// </response>
+        /// <response code="201" examples="{'application/json' : {'id' : '123', 'firstname' : 'John', 'lastname' : 'Smith'}}">created</response>
+        /// <param name="apikey">This value is provided by Quasar</param>
+        [HttpGet]
+        [Route("/Authorize")]
+        [Produces("text/plain")]
+        //[SwaggerResponse(510, "Returns the authorization token", typeof(string), ContentTypes = new string[] { "text/plain" })]
+        public IActionResult Authorize([Required][FromHeader] string apikey)
+        {
+
+            try
+            {
+
+                if (apikey == null || apikey == "")
+                    return Unauthorized("ERROR: Missing apikey header");
+
+                string connectionString = Configuration.GetConnectionString("");
+                clsBDCore bd = new clsBDCore(connectionString);
+                string permisos = "";
+
+                //Genero el token en base a la apikey
+                string token = clsToken.dameTokenAcceso(bd, apikey, ref permisos);
+
+                if (token == "")
+                    return Unauthorized("ERROR: Invalid apikey");
+
+
+                //------------Devuelvo el token ----------------------
+
+                return Ok(token);
+
+
+            }
+            catch (Exception)
+            {
+                return Unauthorized();
+            }
+
+        }
+
+        /// <summary>
+        /// Test
+        /// </summary>
+        /// <remarks>
+        /// Return the token needed to call the rest of the APIs
+        /// The token returned is valid for the following 5 minutes
+        /// </remarks>
+        /// <response code="200">OK
+        /// 
+        ///  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+        ///
+        /// </response>
+        /// <response code="201" examples="{'application/json' : {'id' : '123', 'firstname' : 'John', 'lastname' : 'Smith'}}">created</response>
+        [HttpGet]
+        [Route("/Test")]
+        [Produces("text/plain")]
+        //[SwaggerResponse(510, "Returns the authorization token", typeof(string), ContentTypes = new string[] { "text/plain" })]
+        public IActionResult Test()
+        {
+
+            try
+            {
+
+
+                return Ok("TEST");
+
+
+            }
+            catch (Exception)
+            {
+                return Ok("ERROR");
+            }
+
+        }
+    }
+}
